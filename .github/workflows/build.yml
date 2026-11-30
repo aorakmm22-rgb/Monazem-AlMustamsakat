@@ -12,6 +12,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+
     steps:
       - name: Download project
         uses: actions/checkout@v4
@@ -21,9 +24,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Setup Android
-        uses: android-actions/setup-android@v3
 
       - name: Extract project
         run: |
@@ -36,7 +36,6 @@ jobs:
 
       - name: Build APK
         run: |
-          yes | sdkmanager --licenses || true
           ./gradle-8.9/bin/gradle -p appsrc assembleDebug
 
       - name: Save APK
