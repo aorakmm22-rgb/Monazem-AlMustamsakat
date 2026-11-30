@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Download project
         uses: actions/checkout@v4
@@ -30,9 +31,9 @@ jobs:
           wget https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q gradle-8.9-bin.zip
 
-      - name: Fix JVM compatibility and Build APK
+      - name: Build APK
         run: |
-          cat > jvm-target.gradle <<'EOF'
+          cat > "$GITHUB_WORKSPACE/jvm-target.gradle" <<'EOF'
           allprojects {
             tasks.withType(JavaCompile).configureEach {
               sourceCompatibility = '17'
@@ -48,7 +49,10 @@ jobs:
             }
           }
           EOF
-          ./gradle-8.9/bin/gradle -I jvm-target.gradle -p appsrc assembleDebug
+
+          ./gradle-8.9/bin/gradle \
+            -I "$GITHUB_WORKSPACE/jvm-target.gradle" \
+            -p "$GITHUB_WORKSPACE/appsrc" assembleDebug
 
       - name: Save APK
         uses: actions/upload-artifact@v4
