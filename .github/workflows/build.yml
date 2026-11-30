@@ -12,9 +12,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-
     steps:
       - name: Download project
         uses: actions/checkout@v4
@@ -26,17 +23,32 @@ jobs:
           java-version: '17'
 
       - name: Extract project
-        run: |
-          unzip -q Monazem_AlMustamsakat_Android_Project.zip -d appsrc
+        run: unzip -q Monazem_AlMustamsakat_Android_Project.zip -d appsrc
 
       - name: Install Gradle
         run: |
           wget https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q gradle-8.9-bin.zip
 
-      - name: Build APK
+      - name: Fix JVM compatibility and Build APK
         run: |
-          ./gradle-8.9/bin/gradle -p appsrc assembleDebug
+          cat > jvm-target.gradle <<'EOF'
+          allprojects {
+            tasks.withType(JavaCompile).configureEach {
+              sourceCompatibility = '17'
+              targetCompatibility = '17'
+            }
+            afterEvaluate {
+              tasks.matching {
+                it.name.toLowerCase().contains('kotlin') &&
+                it.hasProperty('kotlinOptions')
+              }.configureEach {
+                kotlinOptions.jvmTarget = '17'
+              }
+            }
+          }
+          EOF
+          ./gradle-8.9/bin/gradle -I jvm-target.gradle -p appsrc assembleDebug
 
       - name: Save APK
         uses: actions/upload-artifact@v4
